@@ -9,6 +9,7 @@
  * Node.js 10, 12, 14 and 16 are no longer tested; compatibility is not guaranteed.
  * CI tests Node.js 18, 20, 22, 24, and 26.
  * uuid package replaced with native `crypto.randomUUID`.
+ * Added basic TypeScript type definitions for functions.
 
 ### Version 0.0.4 (2022-07-03)
 

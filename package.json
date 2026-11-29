@@ -3,8 +3,14 @@
   "version": "0.1.0",
   "description": "Node fork inter process communication bus",
   "main": "index.js",
-  "files": ["index.js"],
+  "files": [
+    "index.js",
+    "dist/types"
+  ],
+  "types": "dist/types",
   "scripts": {
+    "build:types": "tsc",
+    "prepack": "npm run build:types",
     "lint": "eslint --ignore-path .gitignore index.js test/worker.js",
     "lint:tests": "eslint --fix --ignore-path .gitignore test/**",
     "lint:fix": "eslint --fix --ignore-path .gitignore index.js test/worker.js",
@@ -32,6 +38,7 @@
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.32.0",
-    "jest": "^29.7.0"
+    "jest": "^29.7.0",
+    "typescript": "^7.0.2"
   }
 }
