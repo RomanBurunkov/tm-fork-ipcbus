@@ -109,6 +109,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    * @param {string} id Request unique id.
    * @param {string} method resolve/reject method to end up pending request promise.
    * @param {*} result Request results.
+   * @returns {void}
    */
   respondOnRequest(id, method, result) {
     const reqIndex = this[REQUESTS].findIndex((itm) => itm.id === id);
@@ -143,7 +144,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    * @param {number} [reqTimeout] Optional request timeout in msecs(default to instance timeout).
    * @returns {Timeout} Timeout object.
    */
-  setRequestTimeout(id, cmd, reqTimeout = this.reqTimeout) {
+  setRequestTimeout(id, cmd, reqTimeout) {
     let requestTimeout = this.reqTimeout;
     if (Number.isFinite(reqTimeout)) {
       requestTimeout = reqTimeout;
@@ -157,11 +158,11 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
   /**
    * Sends a request through IPC channel.
    * @param {string} cmd Request command.
-   * @param {*} payload Request data, empty object as default.
+   * @param {*} [payload] Request data, empty object as default.
    * @param {number} [reqTimeout] Timeout in msecs for the request.
    * @returns {Promise<any>} Promise which resolves after getting a response on the request.
    */
-  request(cmd, payload = {}, reqTimeout = this.reqTimeout) {
+  request(cmd, payload, reqTimeout) {
     const id = uuidv4();
     const header = { id, cmd, type: 0 };
     return new Promise((resolve, reject) => {
@@ -186,7 +187,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    */
   response(id, cmd, payload) {
     const header = { id, cmd, type: 1 };
-    this.send({ header, payload: payload || {} });
+    this.send({ header, payload });
   }
 
   /**
@@ -197,7 +198,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    */
   event(cmd, payload) {
     const header = { cmd, type: 2 };
-    this.send({ header, payload: payload || {} });
+    this.send({ header, payload });
   }
 
   /**
@@ -208,7 +209,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    */
   task(cmd, payload) {
     const header = { cmd, type: 3 };
-    this.send({ header, payload: payload || {} });
+    this.send({ header, payload });
   }
 
   /**
