@@ -5,8 +5,8 @@ const { randomUUID: uuidv4 } = require('node:crypto');
 const { isObject, isEmpty } = require('tm-is');
 
 /**
- * @typedef {import('node:child_process').ChildProcess} ChildProcess
- * @typedef {import('node:process').Process} Process
+ * @typedef {typeof import('child_process').fork} ChildProcess
+ * @typedef {typeof import('process')} Process
  *
  * @typedef {'request'|'response'|'event'|'task'|'message'} IPCMessageType
  *
