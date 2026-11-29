@@ -33,31 +33,5 @@
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.32.0",
     "jest": "^29.7.0"
-  },
-  "eslintConfig": {
-    "env": {
-      "node": true,
-      "jest": true
-    },
-    "parserOptions": {
-      "ecmaFeatures": {
-        "legacyDecorators": true
-      }
-    },
-    "extends": [
-      "airbnb-base"
-    ],
-    "rules": {
-      "import/prefer-default-export": "off"
-    }
-  },
-  "jest": {
-    "verbose": true,
-    "moduleFileExtensions": [
-      "js",
-      "json"
-    ],
-    "testRegex": ".spec.js$",
-    "coverageDirectory": "./coverage"
   }
 }
