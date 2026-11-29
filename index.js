@@ -5,6 +5,9 @@ const { randomUUID: uuidv4 } = require('node:crypto');
 const { isObject, isEmpty } = require('tm-is');
 
 /**
+ * @typedef {import('node:child_process').ChildProcess} ChildProcess
+ * @typedef {import('node:process').Process} Process
+ *
  * @typedef {'request'|'response'|'event'|'task'|'message'} IPCMessageType
  *
  * @typedef {Object} IPCMessageHeader Fork IPC message header.
@@ -18,7 +21,7 @@ const { isObject, isEmpty } = require('tm-is');
  *
  * @typedef {Object} ForkIPCBusOptions
  * @property {number} [reqTimeout] Request timeout in msec(Default 5000).
- * @property {NodeJS.Process} [process] Process to communicate with(Default global process).
+ * @property {Process|ChildProcess} [process] Process to communicate with(Default global process).
  */
 
 /**

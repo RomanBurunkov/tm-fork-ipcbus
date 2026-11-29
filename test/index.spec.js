@@ -60,6 +60,7 @@ describe('Functional tests', () => {
   test('Should make a successful test request to the worker 100 times', async () => {
     let result;
     for (let i = 0; i < 100; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
       result = await testIpcBus.request('+', { a: i, b: i });
       expect(result).toBe(i + i);
     }
