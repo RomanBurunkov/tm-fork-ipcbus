@@ -5,12 +5,30 @@ const { randomUUID: uuidv4 } = require('node:crypto');
 const { isObject, isEmpty } = require('tm-is');
 
 /**
+ * @typedef {'request'|'response'|'event'|'task'|'message'} IPCMessageType
+ *
+ * @typedef {Object} IPCMessageHeader Fork IPC message header.
+ * @property {string} id Request id.
+ * @property {string} cmd Command name.
+ * @property {number} type Message type number representation.
+ *
+ * @typedef {Object} IPCMessage Fork IPC message.
+ * @property {IPCMessageHeader} header Message header.
+ * @property {*} [payload] Message payload.
+ *
+ * @typedef {Object} ForkIPCBusOptions
+ * @property {number} [reqTimeout] Request timeout in msec(Default 5000).
+ * @property {NodeJS.Process} [process] Process to communicate with(Default global process).
+ */
+
+/**
  * Each message is an object with the following structure:
  * { header: { [id: string], cmd: string, type: number }, [payload] }
  * id, payload are required fields only for several types of messages.
  * id fielad is required for requests/response communication.
  * TYPES array maps text type representation to a number by array index:
  * 0 - request, 1 - response, etc.
+ * @type {IPCMessageType[]}
  */
 const TYPES = [
   'request', 'response', 'event', 'task', 'message',
@@ -21,14 +39,13 @@ const DEF_REQ_TIMEOUT = 5000;
 const REQUESTS = Symbol('Key for requests array');
 const MSG_HANDLER = Symbol('Process messages handler');
 
+/** Fork IPC(inter process communication) bus class */
 module.exports = class FORK_IPC_BUS extends EventEmitter {
-  /**
-   * @param {Object} opts Options object
-   * @param {number} opts.reqTimeout Request timeout in msec(Default DEF_REQ_TIMEOUT).
-   * @param {Object} opts.process process to communicate(Default global process).
-   */
-  constructor(opts = {}) {
+  /** @param {ForkIPCBusOptions} [options] Options object */
+  constructor(options) {
     super();
+    const opts = options || {};
+
     this[REQUESTS] = [];
     this.reqTimeout = opts.reqTimeout || DEF_REQ_TIMEOUT;
     this[MSG_HANDLER] = (msg) => this.messageHandler(msg);
@@ -37,14 +54,19 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
   }
 
   /**
-   * Validates msg.
-   * @param {Object} msg Message object.
-   * @returns True or False in case message validation failed.
+   * Validates Fork IPC message.
+   * @param {any} msg Message object.
+   * @returns {boolean} False in case message validation failed, true otherwise.
    */
   static validateMessage(msg) {
-    if (!isObject(msg) || !isObject(msg.header)) return false;
+    if (!isObject(msg) || !isObject(msg.header)) {
+      return false;
+    }
     const { header } = msg;
-    if (isEmpty(header.cmd) || isEmpty(header.type) || isEmpty(TYPES[header.type])) return false;
+    if (isEmpty(header.cmd) || isEmpty(header.type) || isEmpty(TYPES[header.type])) {
+      return false;
+    }
+
     const type = TYPES[header.type];
     switch (type) {
       case 'request':
@@ -56,6 +78,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
 
   /**
    * Cleans up all bus data, timeouts, etc.
+   * @returns {void}
    */
   destroy() {
     // Clean up pending requests.
@@ -72,12 +95,17 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
     this.process = null;
   }
 
+  /**
+   * Sends message through IPC.
+   * @param {IPCMessage} data Message data.
+   * @returns {void}
+   */
   send(data) {
     this.process.send(data);
   }
 
   /**
-   * Respond on pending requests(end up request promise).
+   * Responds on pending requests(end up request promise).
    * @param {string} id Request unique id.
    * @param {string} method resolve/reject method to end up pending request promise.
    * @param {*} result Request results.
@@ -90,6 +118,11 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
     request[method](result);
   }
 
+  /**
+   * Handles incoming messages.
+   * @param {any} msg Incoming message.
+   * @returns {void}
+   */
   messageHandler(msg) {
     if (!FORK_IPC_BUS.validateMessage(msg)) {
       this.emit('invalidMessage', msg);
@@ -104,24 +137,29 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
   }
 
   /**
-   * Timeout for requests.
+   * Adds timeout for request.
    * @param {string} id Request id.
    * @param {string} cmd Request command/name.
-   * @param {number} reqTimeout Timeout in msecs for the request.
+   * @param {number} [reqTimeout] Optional request timeout in msecs(default to instance timeout).
    * @returns {Timeout} Timeout object.
    */
   setRequestTimeout(id, cmd, reqTimeout = this.reqTimeout) {
+    let requestTimeout = this.reqTimeout;
+    if (Number.isFinite(reqTimeout)) {
+      requestTimeout = reqTimeout;
+    }
+
     return setTimeout(() => {
       this.respondOnRequest(id, 'reject', new Error(`Request '${cmd}' timeout!`));
-    }, reqTimeout);
+    }, requestTimeout);
   }
 
   /**
-   * Send a request through IPC channel.
+   * Sends a request through IPC channel.
    * @param {string} cmd Request command.
    * @param {*} payload Request data, empty object as default.
-   * @param {number} reqTimeout Timeout in msecs for the request.
-   * @returns {Promise} Promise which resolves after getting a response on the request.
+   * @param {number} [reqTimeout] Timeout in msecs for the request.
+   * @returns {Promise<any>} Promise which resolves after getting a response on the request.
    */
   request(cmd, payload = {}, reqTimeout = this.reqTimeout) {
     const id = uuidv4();
@@ -140,39 +178,43 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
   }
 
   /**
-   * Answer on the corresponding request.
+   * Answers on the corresponding request.
    * @param {string} id Request id.
    * @param {string} cmd Request command.
-   * @param {*} payload Request results to send within response message, empty object as default.
+   * @param {*} [payload] Request results to send within response message, empty object as default.
+   * @returns {void}
    */
-  response(id, cmd, payload = {}) {
+  response(id, cmd, payload) {
     const header = { id, cmd, type: 1 };
-    this.send({ header, payload });
+    this.send({ header, payload: payload || {} });
   }
 
   /**
-   * Send an event message.
+   * Sends an event message.
    * @param {string} cmd Event command.
-   * @param {*} payload Event data if needed, empty object as default.
+   * @param {*} [payload] Event data if needed, empty object as default.
+   * @returns {void}
    */
-  event(cmd, payload = {}) {
+  event(cmd, payload) {
     const header = { cmd, type: 2 };
-    this.send({ header, payload });
+    this.send({ header, payload: payload || {} });
   }
 
   /**
-   * Send a task message.
+   * Sends a task message.
    * @param {string} cmd Task command.
-   * @param {*} payload Task data if needed, empty object as default.
+   * @param {*} [payload] Task data if needed.
+   * @returns {void}
    */
-  task(cmd, payload = {}) {
+  task(cmd, payload) {
     const header = { cmd, type: 3 };
-    this.send({ header, payload });
+    this.send({ header, payload: payload || {} });
   }
 
   /**
-   * Send a text message.
+   * Sends a text message.
    * @param {string} payload Message text
+   * @returns {void}
    */
   message(payload) {
     const header = { cmd: 'message', type: 4 };
