@@ -11,7 +11,7 @@ const { isObject, isEmpty } = require('tm-is');
  * @typedef {'request'|'response'|'event'|'task'|'message'} IPCMessageType
  *
  * @typedef {Object} IPCMessageHeader Fork IPC message header.
- * @property {string} id Request id.
+ * @property {string} [id] Request id(for requests/responses match).
  * @property {string} cmd Command name.
  * @property {number} type Message type number representation.
  *
