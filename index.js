@@ -58,7 +58,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
 
   /**
    * Validates Fork IPC message.
-   * @param {any} msg Message object.
+   * @param {any} [msg] Message object to validate.
    * @returns {boolean} False in case message validation failed, true otherwise.
    */
   static validateMessage(msg) {
