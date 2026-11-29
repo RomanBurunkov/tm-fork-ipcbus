@@ -1,8 +1,9 @@
 {
   "name": "tm-fork-ipcbus",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "description": "Node fork inter process communication bus",
   "main": "index.js",
+  "files": ["index.js"],
   "scripts": {
     "lint": "eslint --ignore-path .gitignore index.js test/worker.js",
     "lint:tests": "eslint --fix --ignore-path .gitignore test/**",
