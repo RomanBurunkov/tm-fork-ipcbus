@@ -1,6 +1,7 @@
-const process = require('process');
-const EventEmitter = require('events');
-const { v4: uuidv4 } = require('uuid');
+const process = require('node:process');
+const EventEmitter = require('node:events');
+const { randomUUID: uuidv4 } = require('node:crypto');
+
 const { isObject, isEmpty } = require('tm-is');
 
 /**

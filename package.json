@@ -26,8 +26,7 @@
   "homepage": "https://github.com/RomanBurunkov/tm-fork-ipcbus#readme",
   "dependencies": {
     "tm-is": "^0.4.2",
-    "tm-result": "^0.2.0",
-    "uuid": "^8.3.2"
+    "tm-result": "^0.2.0"
   },
   "devDependencies": {
     "eslint": "^8.57.1",
