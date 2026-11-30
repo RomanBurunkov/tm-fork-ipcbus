@@ -161,11 +161,11 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
   /**
    * Sends a request through IPC channel.
    * @param {string} cmd Request command.
-   * @param {*} [payload] Request data, empty object as default.
+   * @param {*} [reqPayload] Request data, empty object as default.
    * @param {number} [reqTimeout] Timeout in msecs for the request.
    * @returns {Promise<any>} Promise which resolves after getting a response on the request.
    */
-  request(cmd, payload, reqTimeout) {
+  request(cmd, reqPayload, reqTimeout) {
     const id = uuidv4();
     const header = { id, cmd, type: 0 };
     return new Promise((resolve, reject) => {
@@ -174,7 +174,10 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
         id, resolve, reject, timeout,
       });
       try {
-        this.send({ header, payload });
+        this.send({
+          header,
+          payload: reqPayload === undefined ? {} : reqPayload,
+        });
       } catch (err) {
         this.respondOnRequest(id, 'reject', err);
       }
@@ -185,34 +188,43 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    * Answers on the corresponding request.
    * @param {string} id Request id.
    * @param {string} cmd Request command.
-   * @param {*} [payload] Request results to send within response message, empty object as default.
+   * @param {*} [respPayload] Response data to send in response message(empty object as default).
    * @returns {void}
    */
-  response(id, cmd, payload) {
+  response(id, cmd, respPayload) {
     const header = { id, cmd, type: 1 };
-    this.send({ header, payload });
+    this.send({
+      header,
+      payload: respPayload === undefined ? {} : respPayload,
+    });
   }
 
   /**
    * Sends an event message.
    * @param {string} cmd Event command.
-   * @param {*} [payload] Event data if needed, empty object as default.
+   * @param {*} [evtPayload] Event data if needed(empty object as default).
    * @returns {void}
    */
-  event(cmd, payload) {
+  event(cmd, evtPayload) {
     const header = { cmd, type: 2 };
-    this.send({ header, payload });
+    this.send({
+      header,
+      payload: evtPayload === undefined ? {} : evtPayload,
+    });
   }
 
   /**
    * Sends a task message.
    * @param {string} cmd Task command.
-   * @param {*} [payload] Task data if needed.
+   * @param {*} [tskPayload] Optional task data if needed(empty object as default).
    * @returns {void}
    */
-  task(cmd, payload) {
+  task(cmd, tskPayload) {
     const header = { cmd, type: 3 };
-    this.send({ header, payload });
+    this.send({
+      header,
+      payload: tskPayload === undefined ? {} : tskPayload,
+    });
   }
 
   /**
