@@ -5,8 +5,7 @@ const { randomUUID: uuidv4 } = require('node:crypto');
 const { isObject, isEmpty } = require('tm-is');
 
 /**
- * @typedef {typeof import('child_process').fork} ChildProcess
- * @typedef {typeof import('process')} Process
+ * @typedef {NodeJS.Process|import('node:child_process').ChildProcess} IPCProcess Process object.
  *
  * @typedef {'request'|'response'|'event'|'task'|'message'} IPCMessageType
  *
@@ -21,7 +20,13 @@ const { isObject, isEmpty } = require('tm-is');
  *
  * @typedef {Object} ForkIPCBusOptions
  * @property {number} [reqTimeout] Request timeout in msec(Default 5000).
- * @property {Process|ChildProcess} [process] Process to communicate with(Default global process).
+ * @property {IPCProcess} [process] Process to communicate with(Default global process).
+ *
+ * @typedef {Object} PendingRequest Pending request info to track.
+ * @property {string} id Request id.
+ * @property {Function} reject Reject function for the request.
+ * @property {Function} resolve Resolve function for the request.
+ * @property {NodeJS.Timeout} timeout Timeout object for the request.
  */
 
 /**
@@ -39,21 +44,34 @@ const TYPES = [
 
 const DEF_REQ_TIMEOUT = 5000;
 
-const REQUESTS = Symbol('Key for requests array');
-const MSG_HANDLER = Symbol('Process messages handler');
-
 /** Fork IPC(inter process communication) bus class */
 module.exports = class FORK_IPC_BUS extends EventEmitter {
   /** @param {ForkIPCBusOptions} [options] Options object */
   constructor(options) {
     super();
-    const opts = options || {};
 
-    this[REQUESTS] = [];
-    this.reqTimeout = opts.reqTimeout || DEF_REQ_TIMEOUT;
-    this[MSG_HANDLER] = (msg) => this.messageHandler(msg);
-    this.process = opts.process || process;
-    this.process.on('message', this[MSG_HANDLER]);
+    /** @type {number} Request timeout in msec (default 5000) */
+    this.reqTimeout = DEF_REQ_TIMEOUT;
+    if (options && options.reqTimeout !== undefined && Number.isFinite(options.reqTimeout)) {
+      this.reqTimeout = options.reqTimeout;
+    }
+
+    /** @type {IPCProcess} Process to use  for IPC */
+    this.process = process;
+    if (options && options.process !== undefined) {
+      this.process = options.process;
+    }
+
+    /** @type {PendingRequest[]} Pending requests array */
+    this.pendingRequests = [];
+
+    /**
+     * Binded message handler for process messages
+     * @type {(msg: any) => void}
+     */
+    this.processMsgHandler = (msg) => this.messageHandler(msg);
+
+    this.process.on('message', this.processMsgHandler);
   }
 
   /**
@@ -85,17 +103,15 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    */
   destroy() {
     // Clean up pending requests.
-    this[REQUESTS].forEach((reqItm) => {
+    this.pendingRequests.forEach((reqItm) => {
       clearTimeout(reqItm.timeout);
       reqItm.reject(new Error('Request canceled!'));
     });
-    this[REQUESTS] = [];
+    this.pendingRequests = [];
     // Clean up process and it's event listeners.
     if (this.process) { // Check whether process still exist.
-      this.process.removeListener('message', this[MSG_HANDLER]);
+      this.process.removeListener('message', this.processMsgHandler);
     }
-    this[MSG_HANDLER] = null;
-    this.process = null;
   }
 
   /**
@@ -104,20 +120,28 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    * @returns {void}
    */
   send(data) {
+    if (!this.process) {
+      throw new Error('No process set');
+    }
+
+    if (!this.process.send) {
+      throw new Error('No send method on process');
+    }
+
     this.process.send(data);
   }
 
   /**
    * Responds on pending requests(end up request promise).
    * @param {string} id Request unique id.
-   * @param {string} method resolve/reject method to end up pending request promise.
+   * @param {'resolve'|'reject'} method resolve/reject method to end up pending request promise.
    * @param {*} result Request results.
    * @returns {void}
    */
   respondOnRequest(id, method, result) {
-    const reqIndex = this[REQUESTS].findIndex((itm) => itm.id === id);
+    const reqIndex = this.pendingRequests.findIndex((itm) => itm.id === id);
     if (reqIndex === -1) return;
-    const [request] = this[REQUESTS].splice(reqIndex, 1);
+    const [request] = this.pendingRequests.splice(reqIndex, 1);
     clearTimeout(request.timeout);
     request[method](result);
   }
@@ -145,11 +169,11 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
    * @param {string} id Request id.
    * @param {string} cmd Request command/name.
    * @param {number} [reqTimeout] Optional request timeout in msecs(default to instance timeout).
-   * @returns {Timeout} Timeout object.
+   * @returns {NodeJS.Timeout} Timeout object.
    */
   setRequestTimeout(id, cmd, reqTimeout) {
     let requestTimeout = this.reqTimeout;
-    if (Number.isFinite(reqTimeout)) {
+    if (reqTimeout !== undefined && Number.isFinite(reqTimeout)) {
       requestTimeout = reqTimeout;
     }
 
@@ -170,7 +194,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
     const header = { id, cmd, type: 0 };
     return new Promise((resolve, reject) => {
       const timeout = this.setRequestTimeout(id, cmd, reqTimeout);
-      this[REQUESTS].push({
+      this.pendingRequests.push({
         id, resolve, reject, timeout,
       });
       try {
