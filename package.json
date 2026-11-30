@@ -1,9 +1,16 @@
 {
   "name": "tm-fork-ipcbus",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "description": "Node fork inter process communication bus",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "dist/types"
+  ],
+  "types": "dist/types",
   "scripts": {
+    "build:types": "tsc",
+    "prepack": "npm run build:types",
     "lint": "eslint --ignore-path .gitignore index.js test/worker.js",
     "lint:tests": "eslint --fix --ignore-path .gitignore test/**",
     "lint:fix": "eslint --fix --ignore-path .gitignore index.js test/worker.js",
@@ -25,39 +32,14 @@
   "homepage": "https://github.com/RomanBurunkov/tm-fork-ipcbus#readme",
   "dependencies": {
     "tm-is": "^0.4.2",
-    "tm-result": "^0.2.0",
-    "uuid": "^8.3.2"
+    "tm-result": "^0.2.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "eslint": "^8.57.1",
     "eslint-config-airbnb-base": "^15.0.0",
     "eslint-plugin-import": "^2.32.0",
-    "jest": "^29.7.0"
-  },
-  "eslintConfig": {
-    "env": {
-      "node": true,
-      "jest": true
-    },
-    "parserOptions": {
-      "ecmaFeatures": {
-        "legacyDecorators": true
-      }
-    },
-    "extends": [
-      "airbnb-base"
-    ],
-    "rules": {
-      "import/prefer-default-export": "off"
-    }
-  },
-  "jest": {
-    "verbose": true,
-    "moduleFileExtensions": [
-      "js",
-      "json"
-    ],
-    "testRegex": ".spec.js$",
-    "coverageDirectory": "./coverage"
+    "jest": "^29.7.0",
+    "typescript": "^7.0.2"
   }
 }

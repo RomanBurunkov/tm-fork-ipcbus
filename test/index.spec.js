@@ -27,7 +27,7 @@ describe('FORK IPC BUS class unit tests', () => {
     });
     test('Should return false if empty object passed', () => {
       expect(IpcBus.validateMessage({})).toBe(false);
-    });  
+    });
     test('Should return false if header object do not has required fields', () => {
       expect(IpcBus.validateMessage({ header: {} })).toBe(false);
     });
@@ -48,19 +48,20 @@ describe('FORK IPC BUS class unit tests', () => {
 
 describe('Functional tests', () => {
   const workerProcess = fork(join(__dirname, 'worker.js'));
-  const testIpcBus = new IpcBus({ process: workerProcess, reqTimeout: 1000 })
+  const testIpcBus = new IpcBus({ process: workerProcess, reqTimeout: 1000 });
 
   test('Should make a successful test request to the worker', async () => {
     const a = 5;
     const b = 7;
-    const result = await testIpcBus.request('+', { a, b })
+    const result = await testIpcBus.request('+', { a, b });
     expect(result).toBe(a + b);
   });
 
   test('Should make a successful test request to the worker 100 times', async () => {
     let result;
     for (let i = 0; i < 100; i += 1) {
-      result = await testIpcBus.request('+', { a: i, b: i })
+      // eslint-disable-next-line no-await-in-loop
+      result = await testIpcBus.request('+', { a: i, b: i });
       expect(result).toBe(i + i);
     }
   });
@@ -68,7 +69,7 @@ describe('Functional tests', () => {
   test('Should throw an error if request to the worker timed out', async () => {
     const cmd = 'testTimeout';
     await expect(testIpcBus.request(cmd))
-      .rejects.toThrow(`Request '${cmd}' timeout!`)
+      .rejects.toThrow(`Request '${cmd}' timeout!`);
   });
 
   test('Should emit invalidMessage event if incoming message validation failed', (done) => {
