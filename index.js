@@ -56,7 +56,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
       this.reqTimeout = options.reqTimeout;
     }
 
-    /** @type {IPCProcess} Process to use  for IPC */
+    /** @type {IPCProcess | null} Process to use  for IPC */
     this.process = process;
     if (options && options.process !== undefined) {
       this.process = options.process;
@@ -112,6 +112,7 @@ module.exports = class FORK_IPC_BUS extends EventEmitter {
     if (this.process) { // Check whether process still exist.
       this.process.removeListener('message', this.processMsgHandler);
     }
+    this.process = null;
   }
 
   /**
